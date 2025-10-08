@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sims", "sims\sims.csproj", "{BBB08A39-9A45-4D94-B56B-87F540642534}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimsConsole", "SimsConsole\SimsConsole.csproj", "{306BDC01-4367-45C0-ACC3-7D3B44C94155}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{BBB08A39-9A45-4D94-B56B-87F540642534}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BBB08A39-9A45-4D94-B56B-87F540642534}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BBB08A39-9A45-4D94-B56B-87F540642534}.Release|Any CPU.Build.0 = Release|Any CPU
+		{306BDC01-4367-45C0-ACC3-7D3B44C94155}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{306BDC01-4367-45C0-ACC3-7D3B44C94155}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{306BDC01-4367-45C0-ACC3-7D3B44C94155}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{306BDC01-4367-45C0-ACC3-7D3B44C94155}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
