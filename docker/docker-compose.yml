@@ -1,0 +1,43 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=12345678
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "12345678", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  #api:
+   # build: ./src/Api
+    #ports:
+     # - "8080:8080"
+    #depends_on:
+     # sqlserver:
+      #  condition: service_healthy
+      #redis:
+       # condition: service_healthy
+    #environment:
+     # - ConnectionStrings__Default=Server=sqlserver,1433;Database=AppDb;User Id=sa;Password=12345678;Encrypt=False;
+      #- Redis__Connection=redis:6379
+
+  #app:
+   # build: ./src/App
+    #ports:
+     # - "5173:5173"
+    #depends_on:
+     # - api
