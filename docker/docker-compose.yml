@@ -3,15 +3,15 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
+      - MSSQL_PID=Developer
       - SA_PASSWORD=Your_strong_password123!
     ports:
       - "1433:1433"
     healthcheck:
-      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa",
-             "-P", "Your_strong_password123!", "-Q", "SELECT 1"]
+      test: ["CMD-SHELL", "grep -q 'SQL Server is now ready for client connections' /var/opt/mssql/log/errorlog"]
       interval: 10s
       timeout: 3s
-      retries: 10
+      retries: 20
 
   redis:
     image: redis:7
