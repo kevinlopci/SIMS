@@ -8,9 +8,3 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 }
-
-public class User
-{
-    public int Id { get; set; }
-    public string Email { get; set; } = "";
-}
