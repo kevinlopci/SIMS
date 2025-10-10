@@ -1,6 +1,14 @@
-@sims_HostAddress = http://localhost:5180
+### Create user
+POST http://localhost:8080/api/users
+Content-Type: application/json
 
-GET {{sims_HostAddress}}/weatherforecast/
-Accept: application/json
+{ "username": "admin", "password": "Passw0rd!", "role": "admin" }
 
-###
+### Login
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Passw0rd!" }
+
+### Disable user
+PATCH http://localhost:8080/api/users/1/disable
