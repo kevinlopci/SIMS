@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using API.Domain; // if Incident.cs is inside src/API/Domain
 
 namespace Infrastructure;
 
