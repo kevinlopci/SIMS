@@ -1,4 +1,5 @@
-﻿public enum IncidentSeverity { Low, Medium, High, Critical }
+﻿namespace API.Domain;
+public enum IncidentSeverity { Low, Medium, High, Critical }
 public enum IncidentStatus { Open, InProgress, Resolved, Closed }
 
 public class Incident
