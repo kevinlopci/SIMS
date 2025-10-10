@@ -21,3 +21,4 @@ namespace Infrastructure
         public bool IsActive { get; set; } = true;
     }
 }
+
