@@ -63,6 +63,38 @@ builder.Services.AddAuthorization(); // Use [Authorize] / [Authorize(Roles="Admi
 // --- Build ---
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.EnsureCreatedAsync();
+
+    // find by username, case-insensitive
+    var admin = await db.Users
+        .FirstOrDefaultAsync(u => u.Username.ToLower() == "admin");
+
+    if (admin is null)
+    {
+        db.Users.Add(new User
+        {
+            Username = "admin",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+            Role = "Admin",
+            IsActive = true
+        });
+    }
+    else
+    {
+        // normalize + reset to known-good state
+        admin.Role = "Admin";
+        admin.IsActive = true;
+        admin.PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!");
+    }
+
+    await db.SaveChangesAsync();
+}
+
+
+
 // --- Middleware ---
 if (app.Environment.IsDevelopment())
 {
