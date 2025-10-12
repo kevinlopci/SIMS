@@ -1,6 +1,7 @@
 ﻿using API.Models;
 using BCrypt.Net;
 using Infrastructure;
+using Microsoft.AspNetCore.Authorization;     // add this
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,8 @@ public class UsersController : ControllerBase
     private readonly AppDbContext _db;
     public UsersController(AppDbContext db) => _db = db;
 
-    [HttpPost] // POST /api/users
+    //  Only Admin can create users
+[Authorize(Roles = "Admin,admin")]    [HttpPost]
     public async Task<ActionResult<UserViewDto>> Create(CreateUserDto dto)
     {
         if (await _db.Users.AnyAsync(u => u.Username == dto.Username))
@@ -23,7 +25,7 @@ public class UsersController : ControllerBase
         {
             Username = dto.Username,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-            Role = dto.Role,
+            Role = string.IsNullOrWhiteSpace(dto.Role) ? "User" : dto.Role, // default if none
             IsActive = true
         };
 
@@ -35,7 +37,9 @@ public class UsersController : ControllerBase
             new UserViewDto(user.Id, user.Username, user.Role, user.IsActive));
     }
 
-    [HttpGet("{id:int}")] // GET /api/users/1
+    //  Only authenticated users (or admin) can view
+    [Authorize]
+    [HttpGet("{id:int}")]
     public async Task<ActionResult<UserViewDto>> GetById(int id)
     {
         var u = await _db.Users.FindAsync(id);
@@ -44,11 +48,26 @@ public class UsersController : ControllerBase
             : new UserViewDto(u.Id, u.Username, u.Role, u.IsActive);
     }
 
-    [HttpPatch("{id:int}/disable")] // PATCH /api/users/{id}/disable
+    //  Admin-only list of all users
+[Authorize(Roles = "Admin,admin")]    [HttpGet]
+    public async Task<ActionResult<IEnumerable<UserViewDto>>> GetAll()
+    {
+        var users = await _db.Users
+            .AsNoTracking()
+            .OrderBy(u => u.Username)
+            .Select(u => new UserViewDto(u.Id, u.Username, u.Role, u.IsActive))
+            .ToListAsync();
+
+        return Ok(users);
+    }
+
+    // Admin-only disable
+[Authorize(Roles = "Admin,admin")]    [HttpPatch("{id:int}/disable")]
     public async Task<IActionResult> Disable(int id)
     {
         var u = await _db.Users.FindAsync(id);
         if (u is null) return NotFound();
+
         u.IsActive = false;
         await _db.SaveChangesAsync();
         return NoContent();

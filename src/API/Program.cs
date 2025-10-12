@@ -15,19 +15,27 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "SIMS API", Version = "v1" });
-    var securityScheme = new OpenApiSecurityScheme
+
+    var jwtSecurityScheme = new OpenApiSecurityScheme
     {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
+        Name = "Authorization",
         In = ParameterLocation.Header,
-        Description = "Paste your JWT here: Bearer {token}"
+        Type = SecuritySchemeType.Http,
+        Description = "Enter: Bearer {your token}",
+
+        Reference = new OpenApiReference
+        {
+            Id = "Bearer",
+            Type = ReferenceType.SecurityScheme
+        }
     };
-    c.AddSecurityDefinition("Bearer", securityScheme);
+
+    c.AddSecurityDefinition("Bearer", jwtSecurityScheme);
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
-        { securityScheme, new string[] { } }
+        { jwtSecurityScheme, Array.Empty<string>() }
     });
 });
 
@@ -71,5 +79,24 @@ app.UseAuthorization();
 // --- Endpoints ---
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.EnsureCreatedAsync();
+
+    // Ensure there is at least one Admin with canonical casing
+    if (!await db.Users.AnyAsync(u => u.Role == "Admin"))
+    {
+        db.Users.Add(new User
+        {
+            Username = "admin",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+            Role = "Admin",       // canonical
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+    }
+}
 
 app.Run();
