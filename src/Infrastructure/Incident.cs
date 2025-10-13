@@ -27,11 +27,13 @@ namespace Infrastructure
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         // Arsid 
-        public DateTime? UpdatedAt { get; set; } = null;
+        public DateTime? UpdatedAt { get; set; } 
         
-        public DateTime? ClosedAt { get; set; } = null;
+        public DateTime? ClosedAt { get; set; } 
         
         public int EscalationLevel { get; set; } = 0;
         //Arsid
+        
+        
     }
 }

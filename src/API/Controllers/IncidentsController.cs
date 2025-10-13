@@ -10,9 +10,19 @@ public class IncidentsController : ControllerBase
 {
     private readonly AppDbContext _db;
     public IncidentsController(AppDbContext db) => _db = db;
+    
+    // Add this DTO record near the top of the file (above the class or inside namespace)
+    public record CreateDto(
+        string? Severity,
+        string? Description,
+        string? CVE,
+        string? SystemName,
+        int? ReporterUserId
+    );
+
 
     // DTOs using string types
-    public record CreateDto(string Severity, string? Description, string? CVE, string? SystemName);
+    // public record CreateDto(string Severity, string? Description, string? CVE, string? SystemName);
     public record UpdateDto(string? Severity, string? Status, string? Description);
 
     [HttpGet]
@@ -24,19 +34,30 @@ public class IncidentsController : ControllerBase
         await _db.Incidents.FindAsync(id) is { } e ? Ok(e) : NotFound();
 
     [HttpPost]
-    public async Task<ActionResult<Incident>> Create(CreateDto dto)
+    public async Task<ActionResult<Incident>> Create([FromBody] CreateDto dto)
     {
-        var e = new Incident
+        // auto-select first active user if ReporterUserId not provided
+        var reporterId = dto.ReporterUserId 
+                         ?? await _db.Users.Where(u => u.IsActive)
+                             .Select(u => u.Id)
+                             .FirstAsync();
+
+        var incident = new Incident
         {
+            ReporterUserId = reporterId,
             Severity = dto.Severity ?? "low",
             Description = dto.Description ?? "",
             CVE = dto.CVE,
             SystemName = dto.SystemName
         };
-        _db.Incidents.Add(e);
+
+        _db.Incidents.Add(incident);
         await _db.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = e.Id }, e);
+
+        return CreatedAtAction(nameof(Get), new { id = incident.Id }, incident);
+
     }
+
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateDto dto)
