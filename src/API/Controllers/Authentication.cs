@@ -8,6 +8,8 @@ using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using Infrastructure.Logging;
+
 
 [ApiController]
 [Route("api/auth")]
@@ -15,26 +17,46 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _cfg;
+    private readonly ILogService _log;
 
-    public AuthController(AppDbContext db, IConfiguration cfg)
+
+    public AuthController(AppDbContext db, IConfiguration cfg, ILogService log)
     {
         _db = db;
         _cfg = cfg;
+        _log = log;
     }
+
 
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto dto)
     {
         var u = await _db.Users.SingleOrDefaultAsync(x => x.Username == dto.Username);
-        if (u is null) return Unauthorized(new { message = "Invalid credentials." });
+        if (u is null)
+        {
+            await _log.LogAsync("WARN", $"Login failed: user '{dto.Username}' not found");
+            return Unauthorized(new { message = "Invalid credentials." });
+        }
+
 
         var ok = BCrypt.Net.BCrypt.Verify(dto.Password, u.PasswordHash);
-        if (!ok) return Unauthorized(new { message = "Invalid credentials." });
-        if (!u.IsActive) return Unauthorized(new { message = "User is inactive." });
+        if (!ok)
+        {
+            await _log.LogAsync("WARN", $"Login failed: wrong password for '{dto.Username}'");
+            return Unauthorized(new { message = "Invalid credentials." });
+        }
+
+        if (!u.IsActive)
+        {
+            await _log.LogAsync("WARN", $"Login failed: inactive user '{dto.Username}'");
+            return Unauthorized(new { message = "User is inactive." });
+        }
 
         var token = CreateJwt(u, _cfg);
+        await _log.LogAsync("INFO", $"Login success for '{u.Username}'");
         return Ok(new { token, username = u.Username, role = u.Role });
+
     }
 
     private static string CreateJwt(User u, IConfiguration cfg)

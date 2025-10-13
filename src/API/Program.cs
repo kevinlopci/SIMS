@@ -4,6 +4,10 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using API.Services;
+using Infrastructure.Logging;
+using StackExchange.Redis;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +65,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization(); // Use [Authorize] / [Authorize(Roles="Admin")]
 
 // --- Build ---
+var redisConn = builder.Configuration.GetValue<string>("Redis:ConnectionString") ?? "redis:6379";
+builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConn));
+builder.Services.AddScoped<ILogService, RedisLogService>();
+
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
