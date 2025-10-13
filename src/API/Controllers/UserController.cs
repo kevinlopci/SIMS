@@ -4,6 +4,8 @@ using Infrastructure;
 using Microsoft.AspNetCore.Authorization;     // add this
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Infrastructure.Logging;
+
 
 namespace API.Controllers;
 
@@ -12,7 +14,14 @@ namespace API.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly AppDbContext _db;
-    public UsersController(AppDbContext db) => _db = db;
+    private readonly ILogService _log;
+
+    public UsersController(AppDbContext db, ILogService log)
+    {
+        _db = db;
+        _log = log;
+    }
+
 
     //  Only Admin can create users
 [Authorize(Roles = "Admin,admin")]    [HttpPost]
@@ -31,8 +40,9 @@ public class UsersController : ControllerBase
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-
+        await _log.LogAsync("INFO", $"User '{user.Username}' created with role {user.Role}");
         return CreatedAtAction(nameof(GetById),
+
             new { id = user.Id },
             new UserViewDto(user.Id, user.Username, user.Role, user.IsActive));
     }
@@ -70,6 +80,8 @@ public class UsersController : ControllerBase
 
         u.IsActive = false;
         await _db.SaveChangesAsync();
+        await _log.LogAsync("INFO", $"User {id} disabled");
         return NoContent();
+
     }
 }
