@@ -61,4 +61,64 @@ public class IncidentsController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+    // PATCH /api/incidents/{id}
+    [HttpPatch("{id:int}")]
+    public async Task<IActionResult> Patch(int id, [FromBody] PatchDto dto)
+    {
+        var e = await _db.Incidents.FindAsync(id);
+        if (e is null) return NotFound();
+
+        // apply only provided fields
+        if (dto.Severity is not null)      e.Severity   = dto.Severity;
+        if (dto.Status is not null)        e.Status     = dto.Status;
+        if (dto.Description is not null)   e.Description= dto.Description;
+        if (dto.CVE is not null)           e.CVE        = dto.CVE;
+        if (dto.SystemName is not null)    e.SystemName = dto.SystemName;
+        if (dto.HandlerUserId.HasValue)    e.HandlerUserId = dto.HandlerUserId;
+
+        e.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+// DTO for PATCH
+    public record PatchDto(
+        string? Severity,
+        string? Status,
+        string? Description,
+        string? CVE,
+        string? SystemName,
+        int? HandlerUserId
+    );
+    // PATCH /api/incidents/{id}/close
+    [HttpPatch("{id:int}/close")]
+    public async Task<IActionResult> Close(int id)
+    {
+        var e = await _db.Incidents.FindAsync(id);
+        if (e is null) return NotFound();
+
+        e.Status    = "closed";
+        e.ClosedAt  = DateTime.UtcNow;
+        e.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+    // POST /api/incidents/{id}/escalate
+    [HttpPost("{id:int}/escalate")]
+    public async Task<IActionResult> Escalate(int id)
+    {
+        var e = await _db.Incidents.FindAsync(id);
+        if (e is null) return NotFound();
+
+        e.EscalationLevel += 1;        // simple escalate rule
+        e.UpdatedAt = DateTime.UtcNow;
+
+        // If you want to auto-assign next handler later, do it here.
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+
+
 }

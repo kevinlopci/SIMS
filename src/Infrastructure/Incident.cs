@@ -26,5 +26,12 @@ namespace Infrastructure
         public string Description { get; set; } = string.Empty;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        // Arsid 
+        public DateTime? UpdatedAt { get; set; } = null;
+        
+        public DateTime? ClosedAt { get; set; } = null;
+        
+        public int EscalationLevel { get; set; } = 0;
+        //Arsid
     }
 }
