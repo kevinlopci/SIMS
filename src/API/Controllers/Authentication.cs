@@ -65,7 +65,8 @@ public class AuthController : ControllerBase
         {
             new Claim(JwtRegisteredClaimNames.Sub, u.Id.ToString()),
             new Claim(ClaimTypes.Name, u.Username),
-            new Claim(ClaimTypes.Role, u.Role) // "Admin" or "User"
+            new Claim(ClaimTypes.Role, u.Role), // "Admin" or "User"
+            new Claim (ClaimTypes.NameIdentifier, u.Id.ToString())
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!));

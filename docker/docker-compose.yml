@@ -36,7 +36,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       #added from arsid
       - ConnectionStrings__Default=Server=sqlserver,1433;Database=AppDb;User Id=sa;Password=Your_strong_password123!;Encrypt=False;
-      - Redis__Connection=redis:6379
+      - Redis__Connection=redis:6379,abortConnect=false
     depends_on:
       sqlserver:
         condition: service_healthy

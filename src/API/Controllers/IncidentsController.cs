@@ -1,8 +1,8 @@
 ﻿using Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Infrastructure.Logging;
-
+using System.Security.Claims;            // ← needed for JWT claim extraction
+using Microsoft.AspNetCore.Authorization; // ← needed for [Authorize]
 
 namespace sims.Controllers;
 
@@ -11,17 +11,16 @@ namespace sims.Controllers;
 public class IncidentsController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly ILogService _log;
+    public IncidentsController(AppDbContext db) => _db = db;
 
-    public IncidentsController(AppDbContext db, ILogService log)
-    {
-        _db = db;
-        _log = log;
-    }
+    // DTOs
+    public record CreateDto(
+        string? Severity,
+        string? Description,
+        string? CVE,
+        string? SystemName
+    );
 
-
-    // DTOs using string types
-    public record CreateDto(string Severity, string? Description, string? CVE, string? SystemName);
     public record UpdateDto(string? Severity, string? Status, string? Description);
 
     [HttpGet]
@@ -32,21 +31,35 @@ public class IncidentsController : ControllerBase
     public async Task<ActionResult<Incident>> Get(int id) =>
         await _db.Incidents.FindAsync(id) is { } e ? Ok(e) : NotFound();
 
+    // --- CHANGED: reporter comes from JWT; no manual reporter id ---
+    [Authorize]
     [HttpPost]
-    public async Task<ActionResult<Incident>> Create(CreateDto dto)
+    public async Task<ActionResult<Incident>> Create([FromBody] CreateDto dto)
     {
-        var e = new Incident
+        // get user id from JWT (prefer NameIdentifier; fallback to "sub")
+        var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) 
+                   ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrWhiteSpace(idClaim) || !int.TryParse(idClaim, out var reporterId))
+            return Unauthorized(new { error = "Missing or invalid user id claim in token." });
+
+        // optional: ensure user exists & is active
+        var exists = await _db.Users.AnyAsync(u => u.Id == reporterId && u.IsActive);
+        if (!exists) return Unauthorized(new { error = "User not found or inactive." });
+
+        var incident = new Incident
         {
+            ReporterUserId = reporterId,
             Severity = dto.Severity ?? "low",
             Description = dto.Description ?? "",
             CVE = dto.CVE,
             SystemName = dto.SystemName
         };
-        _db.Incidents.Add(e);
-        await _db.SaveChangesAsync();
-        await _log.LogAsync("INFO", $"Incident {e.Id} created with severity {e.Severity}");
-        return CreatedAtAction(nameof(Get), new { id = e.Id }, e);
 
+        _db.Incidents.Add(incident);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(Get), new { id = incident.Id }, incident);
     }
 
     [HttpPut("{id:int}")]
@@ -60,9 +73,7 @@ public class IncidentsController : ControllerBase
         e.Description = dto.Description ?? e.Description;
 
         await _db.SaveChangesAsync();
-        await _log.LogAsync("INFO", $"Incident {id} updated (status: {e.Status})");
         return NoContent();
-
     }
 
     [HttpDelete("{id:int}")]
@@ -74,6 +85,7 @@ public class IncidentsController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+
     // PATCH /api/incidents/{id}
     [HttpPatch("{id:int}")]
     public async Task<IActionResult> Patch(int id, [FromBody] PatchDto dto)
@@ -82,11 +94,11 @@ public class IncidentsController : ControllerBase
         if (e is null) return NotFound();
 
         // apply only provided fields
-        if (dto.Severity is not null)      e.Severity   = dto.Severity;
-        if (dto.Status is not null)        e.Status     = dto.Status;
-        if (dto.Description is not null)   e.Description= dto.Description;
-        if (dto.CVE is not null)           e.CVE        = dto.CVE;
-        if (dto.SystemName is not null)    e.SystemName = dto.SystemName;
+        if (dto.Severity is not null)      e.Severity    = dto.Severity;
+        if (dto.Status is not null)        e.Status      = dto.Status;
+        if (dto.Description is not null)   e.Description = dto.Description;
+        if (dto.CVE is not null)           e.CVE         = dto.CVE;
+        if (dto.SystemName is not null)    e.SystemName  = dto.SystemName;
         if (dto.HandlerUserId.HasValue)    e.HandlerUserId = dto.HandlerUserId;
 
         e.UpdatedAt = DateTime.UtcNow;
@@ -94,7 +106,7 @@ public class IncidentsController : ControllerBase
         return NoContent();
     }
 
-// DTO for PATCH
+    // DTO for PATCH
     public record PatchDto(
         string? Severity,
         string? Status,
@@ -103,6 +115,7 @@ public class IncidentsController : ControllerBase
         string? SystemName,
         int? HandlerUserId
     );
+
     // PATCH /api/incidents/{id}/close
     [HttpPatch("{id:int}/close")]
     public async Task<IActionResult> Close(int id)
@@ -115,10 +128,9 @@ public class IncidentsController : ControllerBase
         e.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
-        await _log.LogAsync("INFO", $"Incident {id} closed");
         return NoContent();
-
     }
+
     // POST /api/incidents/{id}/escalate
     [HttpPost("{id:int}/escalate")]
     public async Task<IActionResult> Escalate(int id)
@@ -126,16 +138,10 @@ public class IncidentsController : ControllerBase
         var e = await _db.Incidents.FindAsync(id);
         if (e is null) return NotFound();
 
-        e.EscalationLevel += 1;        // simple escalate rule
+        e.EscalationLevel += 1; // simple escalate rule
         e.UpdatedAt = DateTime.UtcNow;
 
-        // If you want to auto-assign next handler later, do it here.
         await _db.SaveChangesAsync();
-        await _log.LogAsync("INFO", $"Incident {id} escalated to level {e.EscalationLevel}");
         return NoContent();
-
     }
-
-
-
 }
